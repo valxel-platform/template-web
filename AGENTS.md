@@ -28,6 +28,7 @@ Run them before you call a change done.
 - New behavior goes behind the feature's flag (`flags.ts`); count what the goal measures with `events.ts`.
 - Tokens never reach the browser; calls go through the BFF.
 - Every control has an accessible name; keep the e2e accessibility checks passing.
+- Screens are built from `@valxel/ui/web` (valxel-platform/valxel-ui, pinned by tag): tokens only, no literal colors or sizes. Change a component there, not here.
 - No PHI in logs, events or error reports.
 
 ## Don't edit

@@ -1,3 +1,4 @@
+import "@valxel/ui/web/styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { OpenFeatureProvider } from "@openfeature/react-sdk";

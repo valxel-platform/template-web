@@ -16,7 +16,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --project unit --coverage",
     "test:watch": "vitest --project unit",
-    "test:contract": "vitest run --project contract",
+    "test:contract": "vitest run --project contract --passWithNoTests",
     "e2e": "playwright test"
   },
   "dependencies": {

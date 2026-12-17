@@ -11,6 +11,8 @@ export interface Greeting {
 }
 
 export interface ApiClient {
+  /** GET a path on the API (e.g. `/api/v1/intakes?limit=10`) as JSON; a failure is an ApiError. */
+  get<T>(path: string): Promise<T>;
   greeting(name: string): Promise<Greeting>;
 }
 
@@ -53,23 +55,25 @@ export function createApiClient(
       throw e;
     }
   };
+  async function get<T>(path: string): Promise<T> {
+    const res = await call(`${baseUrl}${path}`, {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) {
+      // Errors follow RFC 9457 (problem details); show their title, never raw bodies.
+      const problem = (await res.json().catch(() => ({}))) as { detail?: string; title?: string };
+      throw new ApiError(
+        res.status,
+        problem.detail ?? problem.title ?? res.statusText,
+        `GET ${path.replace(/\?.*/, "")}`,
+        traceIdOf(res),
+      );
+    }
+    return (await res.json()) as T;
+  }
   return {
-    async greeting(name) {
-      const res = await call(`${baseUrl}/api/v1/greetings?name=${encodeURIComponent(name)}`, {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-      if (!res.ok) {
-        // Errors follow RFC 9457 (problem details); show their title, never raw bodies.
-        const problem = (await res.json().catch(() => ({}))) as { detail?: string; title?: string };
-        throw new ApiError(
-          res.status,
-          problem.detail ?? problem.title ?? res.statusText,
-          "GET /api/v1/greetings",
-          traceIdOf(res),
-        );
-      }
-      return (await res.json()) as Greeting;
-    },
+    get,
+    greeting: (name) => get<Greeting>(`/api/v1/greetings?name=${encodeURIComponent(name)}`),
   };
 }

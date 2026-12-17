@@ -2,6 +2,7 @@ import { useEffect, useState, type SyntheticEvent } from "react";
 import { ApiError, type ApiClient } from "./api/client";
 import type { Session } from "./auth";
 import { reportError } from "./errors";
+import { Button, Notice, Page, TextField } from "@valxel/ui/web";
 import { Chat } from "./chat/Chat";
 import type { ChatClient } from "./chat/client";
 
@@ -48,29 +49,28 @@ export function App({ api, auth, chat }: { api: ApiClient; auth: Auth; chat?: Ch
   if (who === null) return <main aria-busy="true" />;
   if (!who.authenticated) {
     return (
-      <main>
-        <h1>Hello</h1>
-        {error && <p role="alert">{error}</p>}
-        <button type="button" onClick={auth.signIn}>
-          Sign in
-        </button>
-      </main>
+      <Page title="Hello">
+        {error && <Notice tone="danger">{error}</Notice>}
+        <Button onClick={auth.signIn}>Sign in</Button>
+      </Page>
     );
   }
 
   return (
-    <main>
-      <header>
-        <span>Signed in as {who.name ?? who.sub}</span>
-        <button type="button" onClick={() => void auth.signOut()}>
-          Sign out
-        </button>
-      </header>
-      <h1>Hello</h1>
+    <Page
+      title="Hello"
+      header={
+        <>
+          <span>Signed in as {who.name ?? who.sub}</span>
+          <Button kind="secondary" onClick={() => void auth.signOut()}>
+            Sign out
+          </Button>
+        </>
+      }
+    >
       <form onSubmit={(e) => void submit(e)}>
-        <label htmlFor="name">Your name</label>
-        <input
-          id="name"
+        <TextField
+          label="Your name"
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -78,12 +78,12 @@ export function App({ api, auth, chat }: { api: ApiClient; auth: Auth; chat?: Ch
           required
           maxLength={100}
         />
-        <button type="submit" disabled={busy || !name.trim()}>
+        <Button type="submit" busy={busy} disabled={busy || !name.trim()}>
           Greet me
-        </button>
+        </Button>
       </form>
       {message && <p role="status">{message}</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <Notice tone="danger">{error}</Notice>}
       {chat && (
         <Chat
           chat={chat}
@@ -92,6 +92,6 @@ export function App({ api, auth, chat }: { api: ApiClient; auth: Auth; chat?: Ch
           }}
         />
       )}
-    </main>
+    </Page>
   );
 }

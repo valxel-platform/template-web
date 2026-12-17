@@ -6,14 +6,9 @@
 
 import { cohorts, failedResponse } from "../cohorts";
 
-export interface Greeting {
-  message: string;
-}
-
 export interface ApiClient {
   /** GET a path on the API (e.g. `/api/v1/intakes?limit=10`) as JSON; a failure is an ApiError. */
   get<T>(path: string): Promise<T>;
-  greeting(name: string): Promise<Greeting>;
 }
 
 /** A failed call. `traceId` is the trace the API named in its traceresponse header (if any) and
@@ -72,8 +67,5 @@ export function createApiClient(
     }
     return (await res.json()) as T;
   }
-  return {
-    get,
-    greeting: (name) => get<Greeting>(`/api/v1/greetings?name=${encodeURIComponent(name)}`),
-  };
+  return { get };
 }

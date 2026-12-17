@@ -8,12 +8,12 @@ function respond(status: number, body: unknown): typeof fetch {
 }
 
 describe("createApiClient", () => {
-  it("returns the greeting", async () => {
-    await expect(
-      createApiClient("", respond(200, { message: "Hello, Ada!" })).greeting("Ada"),
-    ).resolves.toEqual({
-      message: "Hello, Ada!",
-    });
+  it("returns the JSON the API sent", async () => {
+    await expect(createApiClient("", respond(200, { id: "x-1" })).get("/api/v1/things/x-1")).resolves.toEqual(
+      {
+        id: "x-1",
+      },
+    );
   });
 
   it("turns problem details into an ApiError", async () => {
@@ -21,10 +21,10 @@ describe("createApiClient", () => {
       "",
       respond(400, { title: "Bad Request", detail: "name: size must be between 1 and 100" }),
     );
-    await expect(call.greeting("")).rejects.toMatchObject({
+    await expect(call.get("/api/v1/things?name=")).rejects.toMatchObject({
       status: 400,
       detail: "name: size must be between 1 and 100",
-      endpoint: "GET /api/v1/greetings",
+      endpoint: "GET /api/v1/things",
       traceId: "",
     });
   });
@@ -36,7 +36,7 @@ describe("createApiClient", () => {
         new Response("{}", { status: 503, headers: { traceresponse: `00-${trace}-00f067aa0ba902b7-01` } }),
       ),
     );
-    const err = await call.greeting("x").catch((e: unknown) => e);
+    const err = await call.get("/api/v1/things").catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ traceId: trace, status: 503 });
     expect(traceIdOf(new Response("", { headers: { traceresponse: "junk" } }))).toBe("");
@@ -46,20 +46,22 @@ describe("createApiClient", () => {
     const call = createApiClient("", () =>
       Promise.resolve(new Response("oops", { status: 502, statusText: "Bad Gateway" })),
     );
-    await expect(call.greeting("x")).rejects.toMatchObject({ status: 502, detail: "Bad Gateway" });
+    await expect(call.get("/api/v1/things")).rejects.toMatchObject({ status: 502, detail: "Bad Gateway" });
   });
 
   it("counts a server failure or no answer against the flags in use", async () => {
     const failed = vi.fn();
-    await expect(createApiClient("", respond(503, {}), failed).greeting("Ada")).rejects.toBeInstanceOf(
+    await expect(createApiClient("", respond(503, {}), failed).get("/api/v1/things")).rejects.toBeInstanceOf(
       ApiError,
     );
     expect(failed).toHaveBeenCalledTimes(1);
     await expect(
-      createApiClient("", () => Promise.reject(new TypeError("offline")), failed).greeting("Ada"),
+      createApiClient("", () => Promise.reject(new TypeError("offline")), failed).get("/api/v1/things"),
     ).rejects.toThrow("offline");
     expect(failed).toHaveBeenCalledTimes(2);
-    await expect(createApiClient("", respond(400, {}), failed).greeting("")).rejects.toBeInstanceOf(ApiError);
+    await expect(createApiClient("", respond(400, {}), failed).get("/api/v1/things")).rejects.toBeInstanceOf(
+      ApiError,
+    );
     expect(failed).toHaveBeenCalledTimes(2); // the person's mistake, not a failure
   });
 });

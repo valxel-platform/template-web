@@ -16,12 +16,12 @@ Run them before you call a change done.
 
 ## Where a change goes
 
-| To change        | Edit                                                                           |
-| ---------------- | ------------------------------------------------------------------------------ |
-| Screens          | `src/App.tsx` and a folder per area (`chat/`)                                  |
-| Calls to the API | `src/api/client.ts`; add a pact test for each new call (`client.pact.test.ts`) |
-| Sign-in          | `src/auth.ts` (through the BFF: no tokens in the browser)                      |
-| End-to-end tests | `e2e/`                                                                         |
+| To change        | Edit                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Screens          | `src/App.tsx` and a folder per area (`chat/`)                                                                                  |
+| Calls to the API | `api.get<T>(path)` from `src/api/client.ts`, or a typed method beside it; add a pact test for each new call (`*.pact.test.ts`) |
+| Sign-in          | `src/auth.ts` (through the BFF: no tokens in the browser)                                                                      |
+| End-to-end tests | `e2e/`                                                                                                                         |
 
 ## Conventions
 

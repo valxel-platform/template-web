@@ -1,13 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App, type Auth } from "./App";
+import type { ChatClient } from "./chat/client";
 import { ApiError, type ApiClient } from "./api/client";
 import { reportError } from "./errors";
 
 vi.mock("./errors", () => ({ reportError: vi.fn() }));
 
 function api(impl: ApiClient["greeting"]): ApiClient {
-  return { greeting: impl };
+  return { get: () => Promise.reject(new Error("not used")), greeting: impl };
 }
 
 function auth(signedIn = true) {
@@ -91,6 +92,19 @@ describe("App", () => {
   it("treats a failed session check as signed out", async () => {
     const a = { ...auth(), session: () => Promise.reject(new Error("offline")) };
     render(<App api={api(() => Promise.resolve({ message: "" }))} auth={a} />);
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+  it("shows the assistant and offers to sign in again when its session ends", async () => {
+    const chat: ChatClient = {
+      start: () => Promise.reject(new ApiError(401, "Unauthorized")),
+      send: vi.fn(),
+      decide: vi.fn(),
+      get: vi.fn(),
+      stream: vi.fn(),
+    };
+    render(<App api={api(() => Promise.resolve({ message: "" }))} auth={auth()} chat={chat} />);
+    await userEvent.type(await screen.findByLabelText("Message"), "hi");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 });
